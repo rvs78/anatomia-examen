@@ -1,0 +1,8 @@
+# La clau de respostes és privada: només a l'Apps Script del professor
+apps-script/Clau.gs
+node_modules/
+/tmp/
+# Proves amb respostes: es guarden fora del repositori públic
+tests/match.test.mjs
+tests/server.test.mjs
+tests/e2e.py

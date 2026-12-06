@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --ink:#161b2e; --ink2:#4a5068; --line:#d5dbe6; --soft:#eef1f6; --acc:#2346c7; --accs:#e8edff; --ok:#127a46; --oks:#e3f5ea; --bad:#b3261e; --bads:#fde7e5; --amb:#a86200; --ambs:#fff3d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 Arial, sans-serif; color: var(--ink); }
+  header { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0 auto 0 0; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1.5px solid var(--acc); background: #fff; color: var(--acc); padding: 5px 10px; font-weight: 700; }
+  button.pri { background: var(--acc); color: #fff; } button.ok { border-color: var(--ok); color: var(--ok); } button.bad { border-color: var(--bad); color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  .tabs button[aria-pressed=true] { background: var(--accs); }
+  main { display: grid; grid-template-columns: 290px 1fr; height: calc(100vh - 52px); }
+  #list { border-right: 1px solid var(--line); overflow: auto; }
+  #list .st { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--soft); border-radius: 0; color: var(--ink); padding: 8px 12px; font-weight: 400; }
+  #list .st[aria-current=true] { background: var(--accs); }
+  #list .st b { font-size: 15px; } #list small { color: var(--ink2); grid-column: 1 / -1; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .b-ok { background: var(--oks); color: var(--ok); } .b-pend { background: var(--ambs); color: var(--amb); } .b-bad { background: var(--bads); color: var(--bad); } .b-gray { background: var(--soft); color: var(--ink2); }
+  #detail { overflow: auto; padding: 14px 18px 40px; }
+  .sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; } .sum span { background: var(--soft); border-radius: 8px; padding: 4px 8px; }
+  .total { font-size: 26px; font-weight: 700; }
+  section.ex { border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+  section.ex > h3 { margin: 0; padding: 8px 12px; background: var(--soft); font-size: 14px; display: flex; justify-content: space-between; }
+  .it { display: grid; grid-template-columns: 1fr 230px; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--soft); }
+  .it .q { color: var(--ink2); font-size: 13px; } .it .a { font-weight: 700; } .it .sol { font-size: 13px; color: var(--ok); }
+  .it.ok { background: #fbfffc; } .it.wrong { background: #fffafa; } .it.pending { background: #fffcf2; }
+  .ctl { display: grid; gap: 4px; align-content: start; justify-items: end; }
+  .ctl input[type=number] { width: 70px; } .ctl .row { display: flex; gap: 4px; align-items: center; }
+  .open { padding: 10px 12px; border-top: 1px solid var(--soft); display: grid; gap: 8px; }
+  .open .txt { white-space: pre-wrap; background: #fafbfd; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 15px; }
+  .crit label { display: flex; gap: 8px; align-items: flex-start; margin: 3px 0; }
+  textarea { width: 100%; font: inherit; min-height: 52px; }
+  .imgthumb { max-width: 360px; border: 1px solid var(--line); border-radius: 8px; margin: 8px 12px; }
+  table.rev { border-collapse: collapse; width: 100%; } table.rev td, table.rev th { border-bottom: 1px solid var(--soft); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .muted { color: var(--ink2); } #msg { color: var(--amb); font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Panell de correcció · El sistema limfàtic</h1>
+  <span class="tabs"><button data-tab="students" aria-pressed="true">Alumnes</button> <button data-tab="review" aria-pressed="false">Revisió d’etiquetes <span id="revn"></span></button></span>
+  <span id="msg"></span>
+  <button id="exp">Exportar JSON</button>
+  <button id="pub" class="pri">Enviar notes per correu</button>
+</header>
+<main id="main"><nav id="list" aria-label="Alumnes"></nav><div id="detail"><p class="muted">Carregant…</p></div></main>
+<script>
+var IMG_BASE = 'https://rvs78.github.io/anatomia-examen/';
+var D = null, cur = null, tab = 'students';
+var EXN = { e1: '1. Test', e2: '2. Vertader o fals', e3: '3. Relaciona', e4: '4. Etiquetes: troncs', e5: '5. Etiquetes: gangli', e6: '6. Etiquetes: cap i coll', e7: '7. Preguntes obertes', e8: '8. Cas pràctic' };
+var EXMAX = { e1: 1, e2: 1, e3: 0.8, e4: 1.2, e5: 1.2, e6: 1.2, e7: 2, e8: 1.6 };
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function num(x) { return (Math.round(Number(x || 0) * 100) / 100).toString().replace('.', ','); }
+function busy(t) { $('#msg').textContent = t || ''; }
+function load(json) { D = JSON.parse(json); busy(''); render(); }
+function call(fn) { var args = [].slice.call(arguments, 1); busy('Desant…'); google.script.run.withSuccessHandler(load).withFailureHandler(function (e) { busy('Error: ' + e.message); })[fn].apply(null, args); }
+function stBadge(st) {
+  return { ok: '<span class="badge b-ok">correcta</span>', wrong: '<span class="badge b-bad">incorrecta</span>', pending: '<span class="badge b-pend">pendent</span>',
+    blank: '<span class="badge b-gray">en blanc</span>', partial: '<span class="badge b-pend">parcial</span>', graded: '<span class="badge b-ok">puntuada</span>', ajust: '<span class="badge b-pend">ajust manual</span>' }[st] || st;
+}
+function render() {
+  $('#revn').textContent = D.review.length ? '(' + D.review.length + ')' : '';
+  document.querySelectorAll('[data-tab]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tab === tab); });
+  $('#list').innerHTML = D.students.map(function (s) {
+    var g = s.g || {}, badge = !g.state ? '' : g.pending ? '<span class="badge b-pend">' + g.pending + ' pend.</span>' : '<span class="badge b-ok">corregit</span>';
+    return '<button class="st" data-e="' + esc(s.email) + '" aria-current="' + (cur === s.email) + '"><b>' + esc(s.name) + '</b><span class="total" style="font-size:16px">' + num(g.total) + '</span><small>' + badge + ' ' + (g.published ? '· correu enviat' : '') + (Number(s.exits) ? ' · sortides: ' + s.exits : '') + '</small></button>';
+  }).join('') || '<p class="muted" style="padding:12px">Encara no ha enviat ningú.</p>';
+  document.querySelectorAll('#list .st').forEach(function (b) { b.onclick = function () { cur = b.dataset.e; tab = 'students'; render(); }; });
+  if (tab === 'review') return renderReview();
+  var s = D.students.filter(function (x) { return x.email === cur; })[0];
+  if (!s) { $('#detail').innerHTML = '<p class="muted">Tria un alumne a la llista. Pots puntuar les preguntes obertes, canviar la puntuació de qualsevol ítem i acceptar etiquetes per a tothom. La nota es recalcula sola.</p>'; return; }
+  renderStudent(s);
+}
+function keyOf(id) { return D.key.filter(function (k) { return k.id === id; })[0] || {}; }
+function txt(id) { return (D.texts.items || {})[id] || {}; }
+function answerText(k, it) {
+  var t = txt(k.id), a = it.a;
+  if (a === '' || a == null) return '<span class="muted">—</span>';
+  if (k.type === 'choice') return esc(a) + ') ' + esc((t.options || {})[a] || '');
+  if (k.type === 'match') return esc(((D.texts.ex.e3 || {}).targets || {})[a] || a);
+  if (k.type === 'order') return String(a).split(',').map(function (c, i) { return (i + 1) + '. ' + esc((t.cards || {})[c] || c); }).join('<br>');
+  return esc(a);
+}
+function solText(k) {
+  var t = txt(k.id);
+  if (k.type === 'choice') return esc(k.answer) + ') ' + esc((t.options || {})[k.answer] || k.solution);
+  return esc(k.solution || k.answer);
+}
+function renderStudent(s) {
+  var g = s.g || { items: [], ex: [] }, items = {}; (g.items || []).forEach(function (it) { items[it.id] = it; });
+  var h = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div><h2 style="margin:0">' + esc(s.name) + '</h2><span class="muted">' + esc(s.email) + ' · ' + esc(s.how) + ' · ' + num(s.minutes) + ' min · idioma ' + esc(s.lang) + (s.a11y ? ' · adaptacions: ' + esc(s.a11y) : '') + '</span></div><div class="total">' + num(g.total) + ' / 10</div></div>';
+  if (s.incidents) h += '<p class="muted">Incidències: ' + esc(s.incidents) + '</p>';
+  h += '<div class="sum">' + Object.keys(EXN).map(function (e, i) { return '<span>' + EXN[e] + ': <b>' + num(g.ex[i]) + '</b> / ' + num(EXMAX[e]) + '</span>'; }).join('') + '</div>';
+  Object.keys(EXN).forEach(function (e) {
+    var keys = D.key.filter(function (k) { return k.ex === e; }), i = Object.keys(EXN).indexOf(e);
+    h += '<section class="ex"><h3><span>' + EXN[e] + '</span><span>' + num(g.ex[i]) + ' / ' + num(EXMAX[e]) + '</span></h3>';
+    var img = (D.texts.ex[e] || {}).image; if (img) h += '<img class="imgthumb" src="' + IMG_BASE + img + '" alt="">';
+    keys.forEach(function (k) {
+      var it = items[k.id] || { st: 'blank', pts: 0, a: '' };
+      if (k.type === 'open') { h += openBlock(s, k, it); return; }
+      var adj = s.adj[k.id], isLabel = k.type === 'label';
+      h += '<div class="it ' + it.st + '"><div><div class="q">' + esc(k.id.toUpperCase()) + ' · ' + esc(txt(k.id).text || '') + '</div><div class="a">' + answerText(k, it) + '</div><div class="sol">✓ ' + solText(k) + '</div>' +
+        (adj && adj.note ? '<div class="muted">Nota: ' + esc(adj.note) + '</div>' : '') + '</div><div class="ctl"><div>' + stBadge(it.st) + ' <b>' + num(it.pts) + '</b> / ' + num(k.points) + '</div>' +
+        '<div class="row"><input type="number" step="0.05" min="-1" max="' + k.points + '" value="' + (adj ? adj.pts : '') + '" placeholder="' + num(it.auto) + '" data-adj="' + k.id + '" aria-label="Puntuació manual"><button data-save="' + k.id + '">Desa</button>' + (adj ? '<button class="bad" data-clear="' + k.id + '">Treu</button>' : '') + '</div>' +
+        (isLabel && it.norm && it.st !== 'ok' && it.st !== 'blank' ? '<div class="row"><button class="ok" data-acc="' + k.id + '" data-norm="' + esc(it.norm) + '" data-ex="' + esc(it.a) + '">Acceptar per a tothom</button></div>' : '') +
+        (isLabel && it.norm && it.st === 'ok' && it.st !== 'ajust' ? '<div class="row"><button class="bad" data-rej="' + k.id + '" data-norm="' + esc(it.norm) + '" data-ex="' + esc(it.a) + '">Rebutjar per a tothom</button></div>' : '') +
+        '</div></div>';
+    });
+    h += '</section>';
+  });
+  $('#detail').innerHTML = h;
+  document.querySelectorAll('[data-save]').forEach(function (b) { b.onclick = function () { var id = b.dataset.save, v = document.querySelector('[data-adj="' + id + '"]').value; if (v === '') return; var note = prompt('Motiu del canvi (opcional):') || ''; call('panelSetAdjust', s.email, id, Number(v), note); }; });
+  document.querySelectorAll('[data-clear]').forEach(function (b) { b.onclick = function () { call('panelSetAdjust', s.email, b.dataset.clear, null, ''); }; });
+  document.querySelectorAll('[data-acc]').forEach(function (b) { b.onclick = function () { if (confirm('Acceptar «' + b.dataset.ex + '» com a correcta per a tots els alumnes?')) call('panelDecide', b.dataset.acc, b.dataset.norm, 'ACCEPTAR', b.dataset.ex); }; });
+  document.querySelectorAll('[data-rej]').forEach(function (b) { b.onclick = function () { if (confirm('Rebutjar «' + b.dataset.ex + '» per a tots els alumnes?')) call('panelDecide', b.dataset.rej, b.dataset.norm, 'REBUTJAR', b.dataset.ex); }; });
+  document.querySelectorAll('[data-open]').forEach(function (f) {
+    var id = f.dataset.open, boxes = f.querySelectorAll('input[type=checkbox]'), pts = f.querySelector('input[type=number]');
+    boxes.forEach(function (c) { c.onchange = function () { var n = 0; boxes.forEach(function (x) { if (x.checked) n++; }); pts.value = (n * 0.25).toFixed(2); }; });
+    f.querySelector('[data-saveopen]').onclick = function () {
+      var crit = [].map.call(boxes, function (x) { return x.checked ? 1 : 0; }).join('');
+      call('panelSetOpen', s.email, id, pts.value === '' ? '' : Number(pts.value), crit, f.querySelector('textarea').value);
+    };
+  });
+}
+function openBlock(s, k, it) {
+  var o = s.open[k.id] || {}, crit = String(o.crit || ''), rub = D.rubrics[k.id] || [];
+  return '<div class="open" data-open="' + k.id + '"><div class="q"><b>' + (k.id === 'e7q1' ? '7.1' : '7.2') + '</b> · ' + esc(txt(k.id).text || '') + '</div>' +
+    '<div class="txt">' + (it.a ? esc(it.a) : '<span class="muted">En blanc</span>') + '</div>' +
+    '<div class="crit">' + rub.map(function (r, i) { return '<label><input type="checkbox"' + (crit[i] === '1' ? ' checked' : '') + '><span>' + esc(r) + ' <b>(0,25)</b></span></label>'; }).join('') + '</div>' +
+    '<div class="row" style="display:flex;gap:8px;align-items:center">Punts: <input type="number" step="0.05" min="0" max="' + k.points + '" value="' + (o.pts === '' || o.pts == null ? '' : o.pts) + '"> / ' + num(k.points) + ' ' + stBadge(it.st) + '</div>' +
+    '<textarea placeholder="Comentari per a l’alumne (opcional; s’envia amb la nota)">' + esc(o.note || '') + '</textarea><div><button class="pri" data-saveopen>Desa la puntuació</button></div></div>';
+}
+function renderReview() {
+  var r = D.review;
+  var h = '<h2 style="margin-top:0">Revisió d’etiquetes</h2><p class="muted">Respostes que el corrector no ha pogut decidir (pendents) i respostes incorrectes que s’han repetit. Si acceptes o rebutges una resposta, s’aplica a tots els alumnes que l’han escrit i les notes es recalculen.</p>';
+  if (!r.length) h += '<p><b>No hi ha res per revisar.</b></p>';
+  else h += '<table class="rev"><tr><th>Ítem</th><th>Solució</th><th>Resposta</th><th>Alumnes</th><th>Estat</th><th></th></tr>' + r.map(function (g, i) {
+    return '<tr><td>' + esc(g.id) + '</td><td>' + esc((keyOf(g.id) || {}).solution) + '</td><td><b>' + esc(g.ex) + '</b><br><span class="muted">' + esc(g.norm) + '</span></td><td>' + g.n + '</td><td>' + stBadge(g.st === 'pending' ? 'pending' : 'wrong') + '</td>' +
+      '<td><button class="ok" data-ra="' + i + '">Acceptar</button> <button class="bad" data-rr="' + i + '">Rebutjar</button></td></tr>';
+  }).join('') + '</table>';
+  $('#detail').innerHTML = h;
+  document.querySelectorAll('[data-ra]').forEach(function (b) { b.onclick = function () { var g = r[b.dataset.ra]; call('panelDecide', g.id, g.norm, 'ACCEPTAR', g.ex); }; });
+  document.querySelectorAll('[data-rr]').forEach(function (b) { b.onclick = function () { var g = r[b.dataset.rr]; call('panelDecide', g.id, g.norm, 'REBUTJAR', g.ex); }; });
+}
+document.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; render(); }; });
+$('#pub').onclick = function () {
+  var pend = D.students.filter(function (s) { return s.g && s.g.pending; }).length;
+  if (!confirm('S’enviarà un correu amb la nota a cada alumne corregit que encara no l’ha rebut.' + (pend ? '\n' + pend + ' alumnes amb ítems pendents no rebran res.' : '') + '\n\nContinuar?')) return;
+  busy('Enviant…');
+  google.script.run.withSuccessHandler(function (j) { busy(JSON.parse(j).sent + ' correus enviats'); google.script.run.withSuccessHandler(load).panelData(); }).withFailureHandler(function (e) { busy('Error: ' + e.message); }).panelPublish(true);
+};
+$('#exp').onclick = function () { busy('Exportant…'); google.script.run.withSuccessHandler(function (j) { var o = JSON.parse(j); busy('Desat a Drive: ' + o.name); window.open(o.url, '_blank'); }).panelExport(); };
+google.script.run.withSuccessHandler(load).withFailureHandler(function (e) { $('#detail').innerHTML = '<p>Error: ' + esc(e.message) + '</p>'; }).panelData();
+</script>
+</body>
+</html>
