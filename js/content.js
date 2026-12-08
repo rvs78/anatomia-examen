@@ -74,8 +74,8 @@ export const EXERCISES = [
   {
     id: 'e3', kind: 'match', points: 0.8, minutes: 4,
     title: o('Relaciona cada grup ganglionar amb el territori que drena', 'Relaciona cada grupo ganglionar con el territorio que drena'),
-    how: o('Tria per a cada grup ganglionar la lletra del territori que drena. Hi ha 10 lletres per a 8 grups: en sobren dues. Cada encert val 0,1 punts i els errors no resten.',
-      'Elige para cada grupo ganglionar la letra del territorio que drena. Hay 10 letras para 8 grupos: sobran dos. Cada acierto vale 0,1 puntos y los errores no restan.'),
+    how: o('Arrossega cada territori fins al grup ganglionar que el drena (o toca’l i després toca el grup). Hi ha 10 territoris per a 8 grups: en sobren dos. No es mostra si és correcte. Cada encert val 0,1 punts i els errors no resten.',
+      'Arrastra cada territorio hasta el grupo ganglionar que lo drena (o tócalo y después toca el grupo). Hay 10 territorios para 8 grupos: sobran dos. No se muestra si es correcto. Cada acierto vale 0,1 puntos y los errores no restan.'),
     items: [
       { id: 'e3g1', text: o('Axil·lars', 'Axilares') },
       { id: 'e3g2', text: o('Mediastínics', 'Mediastínicos') },

@@ -274,3 +274,27 @@ html.hc .item, html.hc .mrow, html.hc .lf input, html.hc textarea, html.hc .vfb,
   .sections .hide-m { display: none; }
   .toast { top: 124px; }
 }
+
+/* 3 · relacionar arrossegant: colors neutres, sense indicar si és correcte */
+.mslots { display: grid; gap: 8px; align-content: start; }
+.match { grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.1fr); }
+.match .mrow { display: grid; grid-template-columns: minmax(110px, .7fr) 1.6fr; gap: 10px; align-items: center; margin: 0; padding: 8px 10px; }
+.mg { font-weight: 700; }
+.slot { min-height: 54px; border: 2px dashed var(--line); border-radius: 12px; display: flex; align-items: center; padding: 4px; background: #fbfcfd; transition: border-color .15s, background .15s; }
+.slot .ph { color: var(--ink-3, #8a90a3); font-size: .85rem; padding: 0 8px; font-weight: 400; }
+.slot.full { border-style: solid; border-color: var(--ink-2); background: #fff; }
+.slot.over, .mbank.over { border-color: var(--accent); background: var(--accent-soft); }
+.slot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mbank { position: sticky; top: 100px; max-height: calc(100vh - 116px); overflow: auto; border: 2px dashed var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--line-2); }
+.mhint { font-size: .85rem; color: var(--ink-2); margin: 0 0 8px; }
+.mcards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.mcard { position: relative; width: 100%; text-align: left; font: inherit; font-weight: 400; font-size: .95rem; line-height: 1.35; padding: 9px 34px 9px 12px; border-radius: 10px; border: 2px solid var(--ink-2); background: #fff; color: var(--ink); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 2px 0 var(--line); }
+.mcard[data-from=bank] { padding-right: 12px; }
+.mcard.picked { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.mcard.dragging { opacity: .35; }
+.mcard.ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; cursor: grabbing; box-shadow: 0 16px 30px -12px rgb(22 27 46 / .45); opacity: .95; }
+.mx { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-2); font-size: .85rem; }
+.mx:hover { background: var(--line-2); }
+html.hc .slot, html.hc .mcard { border-color: #000; border-width: 3px; }
+@media (max-width: 900px) { .match { display: flex; flex-direction: column; } .mbank { order: -1; position: sticky; top: 0; z-index: 10; max-height: 38vh; overflow: auto; box-shadow: 0 12px 24px -18px rgb(22 27 46 / .5); } }
+@media (max-width: 560px) { .match .mrow { grid-template-columns: 1fr; } }

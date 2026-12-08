@@ -203,12 +203,7 @@ function body(e) {
     return `<div class="item vfrow${v ? ' answered' : ''}" data-item="${q.id}"><div class="itq"><span class="n">${'abcdefghij'[k]}</span><span>${esc(pick(q.text))}</span></div>
       <div class="vfbtns" role="group" aria-label="${L('Resposta', 'Respuesta')}">${speakBtn(pick(q.text))}<button type="button" class="vfb" data-vf="V" aria-pressed="${v === 'V'}">V</button><button type="button" class="vfb" data-vf="F" aria-pressed="${v === 'F'}">F</button><button type="button" class="vfb clear" data-vf="" title="${L('Deixa-la en blanc', 'Dejarla en blanco')}" aria-label="${L('Deixa-la en blanc', 'Dejarla en blanco')}">✕</button></div></div>`;
   }).join('')}</div>`;
-  if (e.kind === 'match') {
-    const T = shuffled(e.targets, e.id);
-    const opts = v => `<option value="">—</option>${T.map((t, k) => `<option value="${t.id}"${v === t.id ? ' selected' : ''}>${LET[k]}</option>`).join('')}`;
-    return `<div class="match"><div>${e.items.map((g, k) => `<label class="mrow${has(g.id) ? ' answered' : ''}" data-item="${g.id}"><span>${k + 1}. ${esc(pick(g.text))}</span><select data-match="${g.id}" aria-label="${esc(pick(g.text))}">${opts(S.answers[g.id])}</select></label>`).join('')}</div>
-      <ol class="targets" aria-label="${L('Territoris', 'Territorios')}">${T.map((t, k) => `<li><b>${LET[k]}</b><span>${esc(pick(t))}</span></li>`).join('')}</ol></div>`;
-  }
+  if (e.kind === 'match') return `<div class="match" id="matchbox">${matchInner(e)}</div>`;
   if (e.kind === 'label') {
     return `<div class="labelx"><figure class="figure"><img src="${e.image.src}" width="${e.image.w}" height="${e.image.h}" alt="${esc(pick(e.image.alt))}" data-zoom draggable="false"><figcaption>${L('Toca la imatge per ampliar-la.', 'Toca la imagen para ampliarla.')}</figcaption></figure>
       <div class="lfields">${e.items.map(it => `<label class="lf"><span class="num c${((it.n - 1) % 4) + 1}" aria-hidden="true">${it.n}</span><input data-text="${it.id}" value="${esc(S.answers[it.id] || '')}" placeholder="${L('Estructura', 'Estructura')} ${it.n}" aria-label="${L('Número', 'Número')} ${it.n}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="80"></label>`).join('')}</div></div>`;
@@ -225,6 +220,61 @@ function body(e) {
   }
   return '';
 }
+/* ---------------------------------------------------------------- 3 · relacionar arrossegant (sense indicar si és correcte) */
+let pickCard = '';                       // targeta triada amb un toc (alternativa a arrossegar)
+const placedIn = (e, tid) => e.items.find(g => S.answers[g.id] === tid);
+function matchInner(e) {
+  const T = shuffled(e.targets, e.id), free = T.filter(t => !placedIn(e, t.id));
+  const card = (t, where) => `<button type="button" class="mcard${pickCard === t.id ? ' picked' : ''}" data-card="${t.id}" data-from="${where}" aria-pressed="${pickCard === t.id}">${esc(pick(t))}${where !== 'bank' ? `<span class="mx" data-unplace="${where}" role="button" aria-label="${L('Treu-la', 'Quítala')}" title="${L('Torna-la a la llista', 'Devuélvela a la lista')}">✕</span>` : ''}</button>`;
+  return `<div class="mslots">${e.items.map((g, k) => { const tid = S.answers[g.id], t = tid && e.targets.find(x => x.id === tid);
+      return `<div class="mrow${t ? ' answered' : ''}" data-item="${g.id}"><span class="mg">${k + 1}. ${esc(pick(g.text))}</span><div class="slot${t ? ' full' : ''}" data-slot="${g.id}" tabindex="0" role="button" aria-label="${esc(pick(g.text))}: ${t ? esc(pick(t)) : L('buit', 'vacío')}">${t ? card(t, g.id) : `<span class="ph">${L('Arrossega aquí el territori', 'Arrastra aquí el territorio')}</span>`}</div></div>`; }).join('')}</div>
+    <div class="mbank" data-slot="bank" aria-label="${L('Territoris', 'Territorios')}"><p class="mhint">${L('Arrossega cada territori fins al seu grup ganglionar, o toca’l i després toca el grup. En sobren dos.', 'Arrastra cada territorio hasta su grupo ganglionar, o tócalo y después toca el grupo. Sobran dos.')}</p>
+      <div class="mcards">${free.map(t => card(t, 'bank')).join('') || `<p class="muted">${L('Tots els territoris col·locats (en sobren dos: torna’n algun a la llista si cal).', 'Todos los territorios colocados (sobran dos: devuelve alguno a la lista si hace falta).')}</p>`}</div></div>`;
+}
+function placeCard(e, tid, slot) {
+  const prev = placedIn(e, tid);
+  if (slot === 'bank') { if (prev) setAns(prev.id, ''); }
+  else {
+    if (prev && prev.id !== slot) setAns(prev.id, '');
+    setAns(slot, tid);                   // si el grup ja en tenia una, aquella torna a la llista
+  }
+  pickCard = ''; redrawMatch(e);
+}
+function redrawMatch(e) { const box = $('#matchbox'); if (!box) return; box.innerHTML = matchInner(e); bindMatch(e); }
+function bindMatch(e) {
+  const box = $('#matchbox');
+  $$('[data-unplace]', box).forEach(x => x.onclick = ev => { ev.stopPropagation(); setAns(x.dataset.unplace, ''); pickCard = ''; redrawMatch(e); });
+  $$('.mcard', box).forEach(c => {
+    c.onclick = () => { if (dragMoved) return; pickCard = pickCard === c.dataset.card ? '' : c.dataset.card; redrawMatch(e); if (pickCard) $(`.mcard[data-card="${pickCard}"]`)?.focus(); };
+    c.onpointerdown = ev => startDrag(ev, c, e);
+  });
+  $$('[data-slot]', box).forEach(sl => {
+    const go = () => { if (pickCard) placeCard(e, pickCard, sl.dataset.slot); };
+    sl.addEventListener('click', ev => { if (!ev.target.closest('.mcard')) go(); });
+    sl.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === sl) { ev.preventDefault(); go(); } };
+  });
+}
+let dragMoved = false;
+function startDrag(ev, card, e) {
+  if (ev.button > 0) return;
+  const x0 = ev.clientX, y0 = ev.clientY; let ghost = null, over = null; dragMoved = false;
+  const r = card.getBoundingClientRect();
+  const move = m => {
+    if (!ghost && Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
+    if (!ghost) { dragMoved = true; ghost = card.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = `${r.width}px`; document.body.append(ghost); card.classList.add('dragging'); }
+    ghost.style.transform = `translate(${m.clientX - (x0 - r.left)}px, ${m.clientY - (y0 - r.top)}px)`;
+    const t = document.elementFromPoint(m.clientX, m.clientY)?.closest('[data-slot]');
+    if (t !== over) { over?.classList.remove('over'); over = t; over?.classList.add('over'); }
+    if (m.clientY < 60) window.scrollBy(0, -12); else if (m.clientY > innerHeight - 40) window.scrollBy(0, 12);
+    m.preventDefault();
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (ghost) { ghost.remove(); card.classList.remove('dragging'); over?.classList.remove('over'); if (over) placeCard(e, card.dataset.card, over.dataset.slot); setTimeout(() => { dragMoved = false; }, 0); }
+  };
+  addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+
 function choiceItem(q, n) {
   const opts = shuffled(q.options, q.id), sel = S.answers[q.id];
   return `<div class="item${sel ? ' answered' : ''}" data-item="${q.id}"><div class="itq"><span class="n">${n}</span><span id="t-${q.id}">${esc(pick(q.text))}</span>${speakBtn(`${pick(q.text)}. ${opts.map((o, i) => `${LET[i]}: ${pick(o)}`).join('. ')}`)}</div>
@@ -250,7 +300,7 @@ function bindBody(e) {
     $$('.vfb[data-vf="V"], .vfb[data-vf="F"]', row).forEach(x => x.setAttribute('aria-pressed', x.dataset.vf === b.dataset.vf && b.dataset.vf !== ''));
     mark(id);
   });
-  $$('[data-match]').forEach(s => s.onchange = () => { setAns(s.dataset.match, s.value); mark(s.dataset.match); });
+  if (e.kind === 'match') bindMatch(e);
   $$('[data-text]').forEach(inp => {
     const id = inp.dataset.text, cnt = $(`[data-count="${id}"]`);
     const upd = () => { if (cnt) { const n = inp.value.length, max = +inp.maxLength; cnt.textContent = `${n} / ${max}`; cnt.classList.toggle('near', n > max * 0.9); } };
