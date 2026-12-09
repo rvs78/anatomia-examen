@@ -27,10 +27,15 @@ Prova de 8 exercicis, 50 minuts i 10 punts: test, vertader o fals, relacionar, t
 
 **Panell de correcció** (menú *Examen* de la Full): l’examen de cada alumne amb les seves respostes, puntuació de les obertes, canvi manual de qualsevol ítem i botó **Acceptar per a tothom** a les etiquetes (s’afegeix a *Sinònims* i es recalculen totes les notes). La nota final es recalcula sola. *Enviar notes per correu* envia la nota i el desglossament als alumnes que ja no tenen res pendent.
 
+### Dashboard i informe
+
+- **Pestanya Alumnes** (s’actualitza sola en puntuar o canviar notes, o amb *Examen → Actualitzar el dashboard*): nota de l’examen limfàtic, nota de l’examen cardiovascular (pestanya **Cardiovascular**, que s’omple amb *Importar notes de l’examen cardiovascular*), **nota global RA2 = 80 % cardiovascular + 20 % limfàtic**, encerts, errors, en blanc, exercici més fluix i conceptes fallats de cada alumne, i un requadre amb l’estadística de la classe.
+- **INFORME** (botó de la pestanya Alumnes, menú *Examen* o Panell de correcció): crea un PDF a la carpeta de la Full amb el resum, la distribució de notes, els resultats per exercici i per tema, els conceptes més fallats, el més après, les dificultats, què convé repassar i el llistat general.
+
 ### Posada en marxa (una vegada)
 
 1. Obre la Full «Examen Sistema limfàtic · AP-3L · resultats» del teu Drive. Menú **Extensions → Apps Script**.
-2. Crea aquests fitxers i enganxa-hi el contingut de la carpeta del Drive: `Code.gs`, `Match.gs`, `Textos.gs`, `Clau.gs` (privat) i el fitxer HTML `Panell`.
+2. Crea aquests fitxers i enganxa-hi el contingut de la carpeta del Drive: `Code.gs`, `Match.gs`, `Textos.gs`, `Informe.gs`, `Clau.gs` (privat) i el fitxer HTML `Panell`.
 3. A **Configuració del projecte**, marca «Mostra el fitxer de manifest» i substitueix `appsscript.json`.
 4. Tria la funció `configurar` i prem **Executa**. Accepta els permisos. Es creen les pestanyes i s’omplen **Clau** i **Alumnes**.
 5. **Implementa → Implementació nova → Aplicació web.** Executa com: *jo*. Qui hi té accés: *Qualsevol usuari*. Copia l’URL acabada en `/exec`.

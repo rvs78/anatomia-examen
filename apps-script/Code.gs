@@ -8,7 +8,7 @@
  */
 
 var SH = {
-  config: 'Config', roster: 'Alumnes', nese: 'NESE', key: 'Clau', syn: 'Sinònims', live: 'En curs',
+  config: 'Config', roster: 'Alumnes', cardio: 'Cardiovascular', nese: 'NESE', key: 'Clau', syn: 'Sinònims', live: 'En curs',
   answers: 'Respostes', grades: 'Notes', open: 'Obertes', adj: 'Ajustos', review: 'Revisió etiquetes',
 };
 var LIVE_HEAD = ['token', 'correu', 'alumne', 'idioma', 'inici', 'fi prevista', 'darrer contacte', 'respostes', 'sortides', 'estat', 'equip', 'desat'];
@@ -157,9 +157,8 @@ function recalc_(email) {
   var sh = sheet_(SH.grades), r = findRow_(SH.grades, 1, email) || (sh.appendRow([email]), sh.getLastRow());
   var pub = sh.getRange(r, 15).getValue();
   sh.getRange(r, 1, 1, GRADE_HEAD.length).setValues([[email, rec[1]].concat(EXS.map(function (e) { return g.ex[e]; }))
-    .concat(['', g.pending, g.pending ? 'pendent de revisar' : 'corregit', rec[6], pub || '', JSON.stringify(g.items)])]);
-  sh.getRange(r, 11).setFormula('=MIN(10,ROUND(SUM(C' + r + ':J' + r + '),2))');
-  return g;
+    .concat([g.total, g.pending, g.pending ? 'pendent de revisar' : 'corregit', rec[6], pub || '', JSON.stringify(g.items)])]);
+  return g;   // la NOTA s'escriu com a valor (una fórmula amb comes dona #ERROR! a les Fulls en català/castellà)
 }
 function recalcAll_() {
   var sh = sheet_(SH.answers), last = sh.getLastRow(), n = 0;
@@ -261,6 +260,10 @@ function onOpen() {
     .addItem('Actualitzar «Revisió etiquetes»', 'actualitzarRevisio')
     .addItem('Recalcular totes les notes', 'recalcularTot')
     .addSeparator()
+    .addItem('Actualitzar el dashboard (pestanya Alumnes)', 'actualitzarDashboard')
+    .addItem('Importar notes de l’examen cardiovascular', 'importarCardio')
+    .addItem('INFORME de la prova (PDF)', 'informe')
+    .addSeparator()
     .addItem('Enviar les notes per correu', 'publicarNotes')
     .addItem('Exportar resultats (JSON a Drive)', 'exportarJSON')
     .addSeparator()
@@ -285,7 +288,7 @@ function quiFalta() {
     (never.length ? '\n\nNo han començat (' + never.length + '):\n' + never.map(function (r) { return '· ' + r[1] + ', ' + r[2]; }).join('\n') : '');
   SpreadsheetApp.getUi().alert(txt);
 }
-function recalcularTot() { var n = recalcAll_(); actualitzarRevisio(true); SpreadsheetApp.getActive().toast(n + ' notes recalculades'); }
+function recalcularTot() { var n = recalcAll_(); actualitzarRevisio(true); dashboardSafe_(); SpreadsheetApp.getActive().toast(n + ' notes recalculades'); }
 
 /** Agrupa les etiquetes pendents (i les incorrectes repetides) perquè el professor decideixi un cop per a tothom. */
 function actualitzarRevisio(silent) {
@@ -323,19 +326,26 @@ function decideLabel_(id, norm, decision, example) {
 /** Edicions directes a la Full: la nota es recalcula sola. */
 function onEdit(e) {
   try {
-    var sh = e.range.getSheet(), name = sh.getName(), row = e.range.getRow();
+    var sh = e.range.getSheet(), name = sh.getName(), row = e.range.getRow(), col = e.range.getColumn();
     if (row < 2) return;
     if (name === SH.open || name === SH.adj) {
       var email = String(sh.getRange(row, 1).getValue()).toLowerCase();
-      if (email) recalc_(email);
-    } else if (name === SH.review && e.range.getColumn() === 7) {
+      if (email) { recalc_(email); dashboardSafe_(); }
+    } else if (name === SH.review && col === 7) {
       var v = sh.getRange(row, 1, 1, REV_HEAD.length).getValues()[0];
-      if (v[6] === 'ACCEPTAR' || v[6] === 'REBUTJAR') { decideLabel_(String(v[0]), String(v[2]), v[6], String(v[3])); recalcAll_(); }
+      if (v[6] === 'ACCEPTAR' || v[6] === 'REBUTJAR') { decideLabel_(String(v[0]), String(v[2]), v[6], String(v[3])); recalcAll_(); dashboardSafe_(); }
     } else if (name === SH.syn || name === SH.key) {
-      recalcAll_();
+      recalcAll_(); dashboardSafe_();
+    } else if (name === SH.grades && col >= 3 && col <= 10) {   // canvi a mà d'un exercici: es refà la NOTA de la fila
+      var ex = sh.getRange(row, 3, 1, 8).getValues()[0];
+      sh.getRange(row, 11).setValue(Math.min(10, round2_(ex.reduce(function (a, x) { return a + (Number(x) || 0); }, 0))));
+      dashboardSafe_();
+    } else if (name === SH.cardio) {
+      dashboardSafe_();
     }
   } catch (err) { console.error(err); }
 }
+function dashboardSafe_() { try { dashboard_(); } catch (err) { console.error(err); } }
 
 function panell() {
   var html = HtmlService.createHtmlOutputFromFile('Panell').setWidth(1280).setHeight(860);
@@ -360,7 +370,7 @@ function panelSetOpen(email, id, pts, crit, note) {
   var r = findRow2_(SH.open, email, id), sh = sheet_(SH.open);
   if (!r) { sh.appendRow([email, '', id, '', '', '', '']); r = sh.getLastRow(); }
   sh.getRange(r, 5, 1, 3).setValues([[pts === null || pts === '' ? '' : Number(pts), String(crit || ''), String(note || '')]]);
-  recalc_(email);
+  recalc_(email); dashboardSafe_();
   return panelData();
 }
 function panelSetAdjust(email, id, pts, note) {
@@ -370,12 +380,12 @@ function panelSetAdjust(email, id, pts, note) {
   if (pts === null || pts === '') { if (found) sh.deleteRow(found); }
   else if (found) sh.getRange(found, 3, 1, 3).setValues([[Number(pts), String(note || ''), new Date()]]);
   else sh.appendRow([email, id, Number(pts), String(note || ''), new Date()]);
-  recalc_(email);
+  recalc_(email); dashboardSafe_();
   return panelData();
 }
 function panelDecide(id, norm, decision, example) {
   decideLabel_(id, norm, decision, example);
-  recalcAll_();
+  recalcAll_(); dashboardSafe_();
   return panelData();
 }
 function panelPublish(onlyNew) { var n = publish_(onlyNew !== false); return JSON.stringify({ sent: n }); }

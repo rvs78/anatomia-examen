@@ -44,6 +44,7 @@
   <h1>Panell de correcció · El sistema limfàtic</h1>
   <span class="tabs"><button data-tab="students" aria-pressed="true">Alumnes</button> <button data-tab="review" aria-pressed="false">Revisió d’etiquetes <span id="revn"></span></button></span>
   <span id="msg"></span>
+  <button id="rep" class="ok">INFORME (PDF)</button>
   <button id="exp">Exportar JSON</button>
   <button id="pub" class="pri">Enviar notes per correu</button>
 </header>
@@ -153,6 +154,12 @@ $('#pub').onclick = function () {
   if (!confirm('S’enviarà un correu amb la nota a cada alumne corregit que encara no l’ha rebut.' + (pend ? '\n' + pend + ' alumnes amb ítems pendents no rebran res.' : '') + '\n\nContinuar?')) return;
   busy('Enviant…');
   google.script.run.withSuccessHandler(function (j) { busy(JSON.parse(j).sent + ' correus enviats'); google.script.run.withSuccessHandler(load).panelData(); }).withFailureHandler(function (e) { busy('Error: ' + e.message); }).panelPublish(true);
+};
+$('#rep').onclick = function () {
+  var pend = D.students.filter(function (s) { return s.g && s.g.pending; }).length;
+  if (pend && !confirm(pend + ' alumnes tenen ítems pendents de revisar i no comptaran a l’informe. Generar-lo igualment?')) return;
+  busy('Generant l’informe…');
+  google.script.run.withSuccessHandler(function (j) { var o = JSON.parse(j); busy('Informe desat a Drive'); window.open(o.url, '_blank'); }).withFailureHandler(function (e) { busy('Error: ' + e.message); }).panelReport();
 };
 $('#exp').onclick = function () { busy('Exportant…'); google.script.run.withSuccessHandler(function (j) { var o = JSON.parse(j); busy('Desat a Drive: ' + o.name); window.open(o.url, '_blank'); }).panelExport(); };
 google.script.run.withSuccessHandler(load).withFailureHandler(function (e) { $('#detail').innerHTML = '<p>Error: ' + esc(e.message) + '</p>'; }).panelData();
