@@ -1,6 +1,6 @@
 // Configuració de l'examen. Quan el professor desplegui l'Apps Script, enganxa aquí l'URL que acaba en /exec.
 export const CONFIG = {
-  api: '',
+  api: 'https://script.google.com/macros/s/AKfycbxVG34LC3GgUToCBMsOiYp2dTwy43Hg01nCLtIAZIzNw8_lipFzOULWTwZE3lbgrZRZ/exec',
   exam: {
     centre: 'Institut FP Sanitària Vall d’Hebron (ISVH)',
     cycle: { ca: 'CFGS Anatomia Patològica i Citodiagnòstic', es: 'CFGS Anatomía Patológica y Citodiagnóstico' },
