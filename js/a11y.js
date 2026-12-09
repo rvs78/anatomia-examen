@@ -1,6 +1,6 @@
 // Accessibilitat i NESE: mida de lletra, contrast alt, més espai, sense animacions i lectura en veu alta.
 // Es desa en aquest navegador; les adaptacions actives s'envien amb l'examen. El temps ampliat el posa el professor.
-import { L, getLang } from './i18n.js';
+import { L, getLang } from './i18n.js?v=20261209b';
 
 const KEY = 'examen-limfa-a11y';
 const DEF = { fs: 0, hc: false, space: false, calm: false, read: false, ruler: false };

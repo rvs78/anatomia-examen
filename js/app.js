@@ -1,11 +1,11 @@
 // Examen en línia · El sistema limfàtic · MO1 Anatomia humana · AP-3L. Autor: Rubén Vallejo Sáez (ISVH).
 // Pantalles: identificació → instruccions → exercicis 1–8 ⇄ repàs → enviat. Sense correcció ni nota a la pantalla.
-import { CONFIG } from './config.js';
-import { L, pick, setLang, getLang } from './i18n.js';
-import { EXERCISES } from './content.js';
-import { call, demo } from './api.js';
-import { createGuard } from './guard.js';
-import * as A11y from './a11y.js';
+import { CONFIG } from './config.js?v=20261209b';
+import { L, pick, setLang, getLang } from './i18n.js?v=20261209b';
+import { EXERCISES } from './content.js?v=20261209b';
+import { call, demo } from './api.js?v=20261209b';
+import { createGuard } from './guard.js?v=20261209b';
+import * as A11y from './a11y.js?v=20261209b';
 
 const KEY = 'examen-limfa-ap3l';
 const NX = EXERCISES.length;

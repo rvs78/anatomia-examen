@@ -1,5 +1,5 @@
 // Comunicació amb el servidor (Apps Script). POST amb text pla: no cal preflight CORS.
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=20261209b';
 
 export const demo = () => !CONFIG.api;
 
